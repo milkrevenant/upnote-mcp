@@ -36,7 +36,7 @@ if (majorVersion < 14) {
 // 의존성 설치
 console.log('의존성 패키지를 설치하는 중...');
 try {
-  execSync('npm install', { cwd: currentDir, stdio: 'inherit' });
+  execSync('npm ci --ignore-scripts', { cwd: currentDir, stdio: 'inherit' });
 } catch (error) {
   console.error('의존성 설치 중 오류가 발생했습니다:', error.message);
   process.exit(1);
@@ -64,7 +64,7 @@ try {
     const batchPath = path.join(os.homedir(), 'mcp-upnote.bat');
     
     try {
-      fs.writeFileSync(batchPath, batchContent);
+      fs.writeFileSync(batchPath, batchContent, { flag: 'wx' });
       console.log(`배치 파일이 생성되었습니다: ${batchPath}`);
       console.log('이 파일을 PATH에 추가된 디렉토리로 이동하거나, 현재 위치를 PATH에 추가하세요.');
     } catch (err) {
@@ -77,12 +77,12 @@ try {
     }
     
     try {
-      // 기존 링크가 있다면 삭제
-      if (fs.existsSync(targetPath)) {
-        fs.unlinkSync(targetPath);
+      // Never replace another program installed under the same command name.
+      if (!fs.existsSync(targetPath)) {
+        fs.symlinkSync(binPath, targetPath);
+      } else if (fs.realpathSync(targetPath) !== fs.realpathSync(binPath)) {
+        throw new Error('Command path already in use');
       }
-      
-      fs.symlinkSync(binPath, targetPath);
       console.log(`심볼릭 링크가 생성되었습니다: ${targetPath}`);
       console.log('이 경로가 $PATH에 포함되어 있는지 확인하세요.');
     } catch (err) {
